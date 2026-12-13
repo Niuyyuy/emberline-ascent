@@ -75,21 +75,24 @@ function intentHtml(enemy) {
   if (!move) return '';
   let icon = 'intentBuff';
   let label = '';
-  if (move.kind === 'attack' || move.kind === 'drain') {
-    icon = move.kind === 'drain' ? 'intentDrain' : 'intentAttack';
-    label = `${intentDamage(enemy)}`;
+  if (move.kind === 'attack') {
+    icon = 'intentAttack';
+    label = `Attack ${intentDamage(enemy)}`;
+  } else if (move.kind === 'drain') {
+    icon = 'intentDrain';
+    label = `Drain ${intentDamage(enemy)}`;
   } else if (move.kind === 'multi') {
     icon = 'intentMulti';
-    label = `${intentDamage(enemy)}×${move.hits}`;
+    label = `Attack ${intentDamage(enemy)}×${move.hits}`;
   } else if (move.kind === 'block') {
     icon = 'intentBlock';
-    label = `${move.block}`;
+    label = `Block ${move.block}`;
   } else if (move.kind === 'buff') {
     icon = 'intentBuff';
-    label = `+${move.surge}`;
+    label = `Surge +${move.surge}`;
   } else if (move.kind === 'hex') {
     icon = 'intentHex';
-    label = move.dmg ? `${intentDamage(enemy)}` : `${move.chill}`;
+    label = move.dmg ? `Hex ${intentDamage(enemy)} · Chill ${move.chill}` : `Chill ${move.chill}`;
   }
   const titles = {
     attack: 'Intends to attack', multi: 'Intends to attack several times',
@@ -121,7 +124,7 @@ export function topBar(run, ui) {
     <div class="topbar-mid">${relics}</div>
     <div class="topbar-right">
       <span class="potions">${potions}</span>
-      <button class="top-btn" data-action="deck" title="View your deck">${iconSvg('deck', 'mini-icon')} ${run.deck.length}</button>
+      <button class="top-btn" data-action="deck" title="View your deck">${iconSvg('deck', 'mini-icon')} Deck ${run.deck.length}</button>
       <button class="top-btn" data-action="mute" title="Toggle sound (M)">${ui.muted ? 'Muted' : 'Sound'}</button>
     </div>
   </header>`;
@@ -155,8 +158,8 @@ export function mapScreen(run) {
   const reachable = new Set(reachableNodes(run));
   const visited = new Set(run.visited);
   const W = 760;
-  const H = 600;
-  const pos = (node) => ({ x: node.x * W, y: 40 + node.y * (H - 90) });
+  const H = 530;
+  const pos = (node) => ({ x: node.x * W, y: 48 + node.y * (H - 92) });
   let edges = '';
   for (const node of run.map.rows.flat()) {
     for (const nextId of node.next) {
@@ -186,7 +189,7 @@ export function mapScreen(run) {
   <div class="screen map-screen">
     <div class="map-panel">
       <h2 class="screen-title">The Drowned Lighthouse</h2>
-      <p class="screen-sub">${run.position ? 'Choose the next stair up.' : 'The water is at your ankles. Choose where to climb.'}</p>
+      <p class="screen-sub">${run.position ? 'Glowing rooms are reachable — choose the next stair up.' : 'The water is at your ankles. Choose a glowing room to climb.'}</p>
       <div class="map-field" style="width:${W}px;height:${H}px">
         <svg class="map-edges" viewBox="0 0 ${W} ${H}">${edges}</svg>
         ${nodes}
@@ -228,9 +231,9 @@ export function combatScreen(run, combat, ui) {
   const hand = combat.hand.map((card, i) => {
     const def = cardDef(card);
     const n = combat.hand.length;
-    const spread = Math.min(9, 64 / Math.max(1, n));
+    const spread = Math.min(5, 34 / Math.max(1, n));
     const angle = (i - (n - 1) / 2) * spread;
-    const lift = Math.abs(i - (n - 1) / 2) * 7;
+    const lift = Math.abs(i - (n - 1) / 2) * 3;
     return cardHtml(card, {
       action: 'card',
       index: i,
@@ -274,8 +277,9 @@ export function combatScreen(run, combat, ui) {
       <div class="energy-orb" title="Energy: spend it on cards, refills each turn">
         <div class="energy-num">${combat.energy}<small>/${combat.maxEnergy}</small></div>
         <div class="energy-pips">${energyPips}</div>
+        <div class="energy-label">ENERGY</div>
       </div>
-      <div class="hand">${hand || '<div class="hand-empty">No cards in hand</div>'}</div>
+      <div class="hand${combat.hand.length >= 9 ? ' hand-crowded' : combat.hand.length >= 7 ? ' hand-many' : ''}">${hand || '<div class="hand-empty">No cards in hand</div>'}</div>
       <div class="combat-actions">
         <button class="end-turn" data-action="end-turn" ${combat.over ? 'disabled' : ''}>End Turn<span>E</span></button>
         <div class="pile discard-pile" title="Discard pile">
